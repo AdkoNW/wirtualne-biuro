@@ -9,13 +9,13 @@ window.IsometricOfficeMap = function({ agents, selectedAgent, setSelectedAgent, 
           <polygon points="40,225 360,465 360,482 40,242" fill="#1e293b" />
           <polygon points="680,225 360,465 360,482 680,242" fill="#0b1120" />
           <polygon points="360,55 360,235 190,335 55,225" fill="#ec4899" fillOpacity="0.07" stroke="#ec4899" strokeOpacity="0.35" strokeWidth="1.5" />
-          <text x="125" y="108" fill="#f472b6" fontSize="11" fontWeight="bold">{"STREFA: PRODUKT I TRE\u015aCI"}</text>
+          <text x="125" y="108" fill="#f472b6" fontSize="11" fontWeight="bold">{"STREFA: PRODUKT I TREŚCI"}</text>
           <polygon points="360,55 665,225 525,325 360,235" fill="#3b82f6" fillOpacity="0.07" stroke="#3b82f6" strokeOpacity="0.35" strokeWidth="1.5" />
           <text x="450" y="108" fill="#60a5fa" fontSize="11" fontWeight="bold">STREFA: KLIENCI I OPERACJE</text>
           <polygon points="190,335 360,235 360,455 200,342" fill="#10b981" fillOpacity="0.08" stroke="#10b981" strokeOpacity="0.35" strokeWidth="1.5" />
-          <text x="90" y="415" fill="#34d399" fontSize="11" fontWeight="bold">{"STREFA: SPRZEDA\u017b I WZROST"}</text>
+          <text x="90" y="415" fill="#34d399" fontSize="11" fontWeight="bold">{"STREFA: SPRZEDAŻ I WZROST"}</text>
           <polygon points="360,235 525,325 515,342 360,455" fill="#f59e0b" fillOpacity="0.1" stroke="#f59e0b" strokeOpacity="0.45" strokeWidth="1.5" />
-          <text x="475" y="455" fill="#fbbf24" fontSize="11" fontWeight="bold">{"ZARZ\u0104D I KONTROLA"}</text>
+          <text x="475" y="455" fill="#fbbf24" fontSize="11" fontWeight="bold">{"ZARZĄD I KONTROLA"}</text>
           {agents.filter((a) => a.status === 'waiting').map((agent) => (
             <line key={'line-' + agent.id} x1={agent.isoX} y1={agent.isoY} x2={545} y2={405} stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="5,5" opacity="0.75" />
           ))}
