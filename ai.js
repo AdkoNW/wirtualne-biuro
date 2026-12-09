@@ -1,21 +1,45 @@
-window.generateTeamDrafts = async function(apiKey, briefInput) {
-  const prompt = `JesteĹ› zespoĹ‚em e-commerce budujÄ…cym sklep internetowy od zera dla wĹ‚aĹ›ciciela.
-WĹ‚aĹ›ciciel podaĹ‚ nastÄ™pujÄ…cy pomysĹ‚ / wytyczne: "${briefInput}".
+window.generateTeamDrafts = async function(apiKey, briefInput, contextData) {
+  const { modeLabel, agentsList, approvedDecisions } = contextData;
+  const teamRoster = agentsList
+    .filter(a => !a.isBoss)
+    .map(a => `- ${a.name} (id: "${a.id}"): ${a.role} – ${a.currentTask}`)
+    .join('\n');
 
-Wygeneruj dokĹ‚adnie 3 konkretne propozycje (szkice do zatwierdzenia przez wĹ‚aĹ›ciciela, bez publikacji na zewnÄ…trz) od 3 agentĂłw:
-1. agentId: "rita", agentName: "Rita", category: "Research i Oferta"
-2. agentId: "kamil", agentName: "Kamil", category: "Katalog i Produkty"
-3. agentId: "ryszard", agentName: "Ryszard", category: "Wycena i MarĹĽa"
+  const memoryBlock = approvedDecisions.length > 0
+    ? approvedDecisions.map((d, i) => `${i + 1}. [${d.agentName}] ${d.title}: ${d.chosenText}`).join('\n')
+    : 'Brak wcześniejszych zatwierdzonych decyzji – to początek projektu.';
 
-ZwrĂłÄ‡ WYĹÄ„CZNIE poprawny JSON (tablica 3 obiektĂłw) bez ĹĽadnych znacznikĂłw markdown, o strukturze:
+  const prompt = `Jesteś zespołem projektowym pracującym w trybie: "${modeLabel}".
+AKTUALNY SKŁAD I ROLE ZESPOŁU:
+${teamRoster}
+
+DOTYCHCZASOWE ZATWIERDZONE DECYZJE WŁAŚCICIELA (TRZYMAJ SIĘ ICH ŚCIŚLE):
+${memoryBlock}
+
+NOWE POLECENIE OD WŁAŚCICIELA:
+"${briefInput}"
+
+ZASADY GENEROWANIA ODPOWIEDZI:
+1. Wygeneruj dokładnie 3 konkretne karty zadań (szkice) od najlepiej dopasowanych agentów z powyższego składu.
+2. Jeśli zadanie wymaga wyboru między wariantami (np. wybór niszy, technologii, dostawcy, architektury), ZAWSZE użyj pola "options" (tablica 2 lub 3 osobnych wariantów do indywidualnego kliknięcia przez właściciela) i zostaw "details": "".
+3. Jeśli zadanie jest konkretnym wykonaniem (np. kod aplikacji, struktura CSV, regulamin, kalkulacja), zostaw "options": [] i wypełnij "details" (konkretny opis) ORAZ "artifactName" (np. "kod.html", "produkty.csv", "plan.md") i "artifactContent" (gotowa, pełna treść pliku do pobrania przez właściciela).
+4. Zero lania wody – same konkrety dopasowane do zatwierdzonych decyzji.
+
+Zwróć WYŁĄCZNIE poprawny JSON (tablica 3 obiektów) o dokładnie takiej strukturze:
 [
   {
-    "agentId": "rita",
-    "agentName": "Rita",
-    "category": "Research i Oferta",
-    "title": "KrĂłtki konkretny tytuĹ‚ propozycji",
-    "summary": "1-2 zdania podsumowania",
-    "details": "SzczegĂłĹ‚owy plan w punktach (konkretne produkty, ceny, argumenty)"
+    "agentId": "kamil",
+    "agentName": "Kamil",
+    "category": "Krótka kategoria",
+    "title": "Konkretny tytuł karty",
+    "summary": "1 zdanie podsumowania",
+    "options": [
+      { "id": "o1", "label": "Opcja A: Nazwa", "text": "Konkretny opis wariantu A" },
+      { "id": "o2", "label": "Opcja B: Nazwa", "text": "Konkretny opis wariantu B" }
+    ],
+    "details": "",
+    "artifactName": "",
+    "artifactContent": ""
   }
 ]`;
 
@@ -27,7 +51,7 @@ ZwrĂłÄ‡ WYĹÄ„CZNIE poprawny JSON (tablica 3 obiektĂłw) bez ĹĽadny
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
-          temperature: 0.7,
+          temperature: 0.65,
           responseMimeType: 'application/json',
         },
       }),
@@ -36,24 +60,33 @@ ZwrĂłÄ‡ WYĹÄ„CZNIE poprawny JSON (tablica 3 obiektĂłw) bez ĹĽadny
 
   if (!response.ok) {
     const errData = await response.json().catch(() => ({}));
-    throw new Error(errData?.error?.message || `BĹ‚Ä…d API (${response.status})`);
+    throw new Error(errData?.error?.message || `Błąd API (${response.status})`);
   }
 
   const data = await response.json();
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
   const parsed = JSON.parse(rawText);
 
+  const usage = data?.usageMetadata || {};
+  const promptTokens = usage.promptTokenCount || 0;
+  const outputTokens = usage.candidatesTokenCount || 0;
+  const realCostUsd = (promptTokens * 0.000000075) + (outputTokens * 0.0000003);
+
   const nowTime = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-  return parsed.map((item, idx) => ({
+  const drafts = parsed.map((item, idx) => ({
     id: `ai-${Date.now()}-${idx}`,
-    agentId: item.agentId || 'rita',
-    agentName: item.agentName || 'Rita',
-    agentRole: 'Agent AI',
+    agentId: item.agentId || 'kamil',
+    agentName: item.agentName || 'Kamil',
     category: item.category || 'Propozycja AI',
     title: item.title,
     summary: item.summary,
-    details: item.details,
-    createdAt: `DziĹ›, ${nowTime}`,
+    options: Array.isArray(item.options) ? item.options : [],
+    details: item.details || '',
+    artifactName: item.artifactName || '',
+    artifactContent: item.artifactContent || '',
+    createdAt: `Dziś, ${nowTime}`,
     status: 'PENDING',
   }));
+
+  return { drafts, realCostUsd, totalTokens: promptTokens + outputTokens };
 };
