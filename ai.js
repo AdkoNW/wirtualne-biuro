@@ -82,7 +82,7 @@ Zwróć WYŁĄCZNIE poprawny JSON (tablica 3 obiektów) o dokładnie takiej stru
   let usedModel = '';
   let lastError = '';
 
-  for (const modelName of modelsToTry.slice(0, 4)) {
+  for (const modelName of modelsToTry.slice(0, 12)) {
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey.trim()}`,
       {
